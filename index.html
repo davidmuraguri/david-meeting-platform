@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Online Voting System — Demo</title>
+    <style>
+        
+        :root{
+            --bg:#0f1724; --card:#0b1220; --muted:#98a0b3; --accent:#4f46e5;
+            --success:#10b981; --danger:#ef4444; --glass: rgba(255,255,255,0.04);
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+        html,body{
+            height:100%;
+            margin:0;
+            background:linear-gradient(180deg,#071025 0%, #0b1220 60%);
+            color:#e6eef8;
+            -webkit-font-smoothing:antialiased;
+        }
+        .wrap{
+            max-width:980px;
+            margin:36px auto;
+            padding:28px;
+        }
+        header{
+            display:flex;
+            gap:16px;
+            align-items:center;
+            margin-bottom:18px;
+        }
+        .brand{
+            display:flex;
+            gap:12px;
+            align-items:center;
+        }
+        .logo{
+            width:56px;height:56px;border-radius:10px;
+            background:linear-gradient(135deg,var(--accent),#06b6d4);
+            display:grid;place-items:center;font-weight:700;
+            font-size:22px;
+            box-shadow:0 6px 20px rgba(79,70,229,0.18);
+        }
+        h1{font-size:20px;margin:0}
+        p.lead{margin:0;color:var(--muted);font-size:13px}
+        .grid{
+            display:grid;
+            grid-template-columns: 370px 1fr;
+            gap:18px;
+            margin-top:18px;
+        }
+
+        /* Card */
+        .card{
+            background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.02));
+            border-radius:12px;
+            padding:18px;
+            box-shadow: 0 6px 24px rgba(2,6,23,0.6);
+            border:1px solid rgba(255,255,255,0.03);
+        }
+
+        /* Login */
+        .field{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+        label{font-size:13px;color:var(--muted)}
+        input[type="text"], input[type="password"], select{
+            padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);
+            background:var(--glass); color:inherit; outline:none;
+        }
+        input[type="text"]:focus, input[type="password"]:focus{box-shadow:0 0 0 4px rgba(79,70,229,0.07);border-color:var(--accent)}
+
+        button{
+            background:var(--accent); color:white; padding:10px 14px;border-radius:10px;border:0;
+            cursor:pointer;font-weight:600;
+        }
+        button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+        button[disabled]{opacity:0.6;cursor:not-allowed}
+
+        /* Candidates */
+        .candidate{
+            display:flex;
+            gap:12px;
+            align-items:center;
+            padding:12px;
+            border-radius:10px;
+            margin-bottom:10px;
+            background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+            border:1px solid rgba(255,255,255,0.02);
+        }
+        .avatar{
+            width:52px;height:52px;border-radius:8px;background:linear-gradient(135deg,#6366f1,#06b6d4);
+            display:grid;place-items:center;font-weight:700;font-size:16px;color:white;
+        }
+        .meta{flex:1}
+        .name{font-weight:700}
+        .desc{color:var(--muted);font-size:13px;margin-top:6px}
+
+        /* Results */
+        .bar{
+            height:12px;background:rgba(255,255,255,0.06);border-radius:6px;overflow:hidden;margin-top:8px;
+        }
+        .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#06b6d4);border-radius:6px}
+
+        footer{margin-top:18px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+        .note{color:var(--muted);font-size:13px}
+
+        @media (max-width:880px){
+            .grid{grid-template-columns:1fr; padding-bottom:60px}
+            .wrap{padding:16px;margin:16px}
+        }
+
+    </style>
+
+    <!-- Link external script (placed in same folder as index.html) -->
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div class="brand">
+                <div class="logo">OVS</div>
+                <div>
+                    <h1>Online Voting System — Demo</h1>
+                    <p class="lead">Simple, accessible, client-side prototype. Not for production use.</p>
+                </div>
+            </div>
+            <div style="margin-left:auto;color:var(--muted);font-size:13px">Status: <strong id="status">Not signed in</strong></div>
+        </header>
+
+        <main class="grid" role="main">
+            <!-- Left: Voter sign-in / summary -->
+            <section class="card" aria-labelledby="voter-title">
+                <h2 id="voter-title" style="margin-top:0">Voter</h2>
+
+                <form id="loginForm" aria-label="Sign in to vote">
+                    <div class="field">
+                        <label for="voterName">Full name</label>
+                        <input id="voterName" type="text" placeholder="Your name" autocomplete="name" required />
+                    </div>
+
+                    <div class="field">
+                        <label for="voterId">Voter ID</label>
+                        <input id="voterId" type="text" placeholder="e.g. ABC-1234" autocomplete="off" required />
+                    </div>
+
+                    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                        <button type="submit" id="signInBtn">Sign in</button>
+                        <button type="button" id="signOutBtn" class="ghost" style="display:none">Sign out</button>
+                        <div style="margin-left:auto" class="note">Client-only demo — votes stored in this browser</div>
+                    </div>
+                </form>
+
+                <div id="voterInfo" style="display:none;margin-top:14px">
+                    <div style="display:flex;gap:12px;align-items:center">
+                        <div class="avatar" id="voterAvatar">?</div>
+                        <div>
+                            <div id="voterDisplay" style="font-weight:700"></div>
+                            <div style="color:var(--muted);font-size:13px" id="voterIdDisplay"></div>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px">
+                        <div class="note">You can vote once per browser. After voting you'll be shown live results.</div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Right: Ballot and results -->
+            <section>
+                <div class="card" id="ballotCard" aria-live="polite">
+                    <h2 style="margin-top:0">Ballot</h2>
+                    <p class="lead" style="margin-top:4px;color:var(--muted)">Select one candidate and confirm your vote.</p>
+
+                    <form id="ballotForm" style="margin-top:12px">
+                        <div id="candidatesList" role="radiogroup" aria-label="Candidate list">
+                            <!-- candidates inserted by JS -->
+                        </div>
+
+                        <div style="display:flex;gap:8px;margin-top:14px">
+                            <button id="voteBtn" type="button" disabled>Cast vote</button>
+                            <button id="previewBtn" type="button" class="ghost" disabled>Preview</button>
+                            <button id="resetBtn" type="button" class="ghost" title="Reset demo data (confirm)">Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card" style="margin-top:14px" id="resultsCard">
+                    <h2 style="margin-top:0">Live Results</h2>
+                    <div id="resultsList" style="margin-top:10px">
+                        <!-- results inserted by JS -->
+                    </div>
+                    <div style="margin-top:12px" class="note">Results are simulated and persisted in this browser only.</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Demo candidate data
+        const candidates = [
+            { id: 'c1', name: 'William Ruto', party: 'United Alliance Democracy', bio: 'Focus on education and renewable energy.' },
+            { id: 'c2', name: 'Rigathi Gachagua', party: 'Democratic Action Party Of Kenya', bio: 'Local business leader, jobs & infrastructure.' },
+            { id: 'c3', name: 'Uhuru Kenyatta', party: 'Jubilee Party', bio: 'Climate action and community healthcare.' }
+        ];
+
+        // Storage keys
+        const VOTED_KEY = 'ovs_demo_voted';
+        const VOTES_KEY = 'ovs_demo_votes';
+        const VOTER_KEY = 'ovs_demo_voter';
+
+        // Elements
+        const statusEl = document.getElementById('status');
+        const loginForm = document.getElementById('loginForm');
+        const voterNameInput = document.getElementById('voterName');
+        const voterIdInput = document.getElementById('voterId');
+        const signInBtn = document.getElementById('signInBtn');
+        const signOutBtn = document.getElementById('signOutBtn');
+        const voterInfo = document.getElementById('voterInfo');
+        const voterAvatar = document.getElementById('voterAvatar');
+        const voterDisplay = document.getElementById('voterDisplay');
+        const voterIdDisplay = document.getElementById('voterIdDisplay');
+
+        const candidatesList = document.getElementById('candidatesList');
+        const ballotForm = document.getElementById('ballotForm');
+        const voteBtn = document.getElementById('voteBtn');
+        const previewBtn = document.getElementById('previewBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const resultsList = document.getElementById('resultsList');
+
+        // Initialize or load votes
+        function loadVotes(){
+            let votes = localStorage.getItem(VOTES_KEY);
+            if (!votes) {
+                const initial = {};
+                candidates.forEach(c => initial[c.id] = 0);
+                localStorage.setItem(VOTES_KEY, JSON.stringify(initial));
+                return initial;
+            }
+            try { return JSON.parse(votes); } catch(e){ return {}; }
+        }
+
+        function saveVotes(obj){
+            localStorage.setItem(VOTES_KEY, JSON.stringify(obj));
+        }
+
+        // Render candidate options
+        function renderCandidates(){
+            candidatesList.innerHTML = '';
+            candidates.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'candidate';
+                div.innerHTML = `
+                    <input type="radio" id="${c.id}" name="candidate" value="${c.id}" style="margin-right:8px" />
+                    <div class="avatar">${c.name.split(' ').map(n=>n[0]).slice(0,2).join('')}</div>
+                    <div class="meta">
+                        <div class="name">${c.name} <span style="font-weight:600;color:var(--muted);font-size:12px"> — ${c.party}</span></div>
+                        <div class="desc">${c.bio}</div>
+                    </div>
+                `;
+                // clicking candidate selects radio
+                div.addEventListener('click', (e) => {
+                    if (e.target.tagName !== 'INPUT') {
+                        const input = div.querySelector('input[type="radio"]');
+                        input.checked = true;
+                        updateButtons();
+                    }
+                });
+                candidatesList.appendChild(div);
+            });
+        }
+
+        // Render results bars
+        function renderResults(){
+            const votes = loadVotes();
+            const total = Object.values(votes).reduce((a,b)=>a+b,0) || 0;
+            resultsList.innerHTML = '';
+            candidates.forEach(c=>{
+                const count = votes[c.id] || 0;
+                const percent = total ? Math.round((count/total)*100) : 0;
+                const row = document.createElement('div');
+                row.style.marginBottom = '12px';
+                row.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <div style="font-weight:700">${c.name}</div>
+                        <div style="color:var(--muted);font-size:13px">${count} vote${count!==1?'s':''} • ${percent}%</div>
+                    </div>
+                    <div class="bar" aria-hidden="true"><i style="width:${percent}%;"></i></div>
+                `;
+                resultsList.appendChild(row);
+            });
+        }
+
+        // Update buttons enabled state
+        function updateButtons(){
+            const selected = ballotForm.querySelector('input[name="candidate"]:checked');
+            voteBtn.disabled = !selected || !isSignedIn();
+            previewBtn.disabled = !selected || !isSignedIn();
+        }
+
+        // Simple avatar from name, update voter card
+        function updateVoterCard(voter){
+            if (!voter) {
+                voterInfo.style.display = 'none';
+                statusEl.textContent = 'Not signed in';
+                signOutBtn.style.display = 'none';
+                loginForm.style.display = '';
+                return;
+            }
+            const initials = voter.name.split(' ').map(n=>n[0]).slice(0,2).join('');
+            voterAvatar.textContent = initials;
+            voterDisplay.textContent = voter.name;
+            voterIdDisplay.textContent = voter.id;
+            voterInfo.style.display = '';
+            statusEl.textContent = 'Signed in';
+            signOutBtn.style.display = '';
+            loginForm.style.display = 'none';
+        }
+
+        function isSignedIn(){
+            return !!localStorage.getItem(VOTER_KEY);
+        }
+
+        function getVoter(){
+            const raw = localStorage.getItem(VOTER_KEY);
+            if (!raw) return null;
+            try { return JSON.parse(raw); } catch(e){ return null; }
+        }
+
+        // Sign-in handler
+        loginForm.addEventListener('submit', (e)=>{
+            e.preventDefault();
+            const name = voterNameInput.value.trim();
+            const id = voterIdInput.value.trim();
+            if (!name || !id) return;
+            const voter = { name, id, ts: Date.now() };
+            localStorage.setItem(VOTER_KEY, JSON.stringify(voter));
+            updateVoterCard(voter);
+            updateButtons();
+        });
+
+        signOutBtn.addEventListener('click', ()=>{
+            localStorage.removeItem(VOTER_KEY);
+            updateVoterCard(null);
+            updateButtons();
+        });
+
+        // Select change handler
+        ballotForm.addEventListener('change', updateButtons);
+
+        // Preview vote
+        previewBtn.addEventListener('click', ()=>{
+            const selected = ballotForm.querySelector('input[name="candidate"]:checked');
+            if (!selected) return;
+            const cand = candidates.find(c=>c.id===selected.value);
+            alert('Preview\\n\\nYou are about to vote for: ' + cand.name + ' — ' + cand.party + '\\n\\nClick Cast vote to confirm.');
+        });
+
+        // Cast vote with confirmation and single-vote enforcement
+        voteBtn.addEventListener('click', ()=>{
+            if (!isSignedIn()) { alert('Please sign in before voting.'); return; }
+
+            if (localStorage.getItem(VOTED_KEY)) {
+                alert('You have already voted in this browser.');
+                return;
+            }
+
+            const selected = ballotForm.querySelector('input[name="candidate"]:checked');
+            if (!selected) { alert('Choose a candidate first.'); return; }
+
+            const cand = candidates.find(c=>c.id===selected.value);
+            const ok = confirm('Confirm vote\\n\\nCast your vote for: ' + cand.name + ' — ' + cand.party + '?');
+            if (!ok) return;
+
+            const votes = loadVotes();
+            votes[cand.id] = (votes[cand.id]||0) + 1;
+            saveVotes(votes);
+
+            // mark voted
+            localStorage.setItem(VOTED_KEY, JSON.stringify({ ts: Date.now(), voter: getVoter() }));
+
+            // UI updates
+            alert('Vote recorded. Thank you!');
+            updateButtons();
+            renderResults();
+        });
+
+        // Reset demo data (with confirmation)
+        resetBtn.addEventListener('click', ()=>{
+            if (!confirm('Reset demo data? This will clear votes and sign-in state in this browser.')) return;
+            localStorage.removeItem(VOTES_KEY);
+            localStorage.removeItem(VOTED_KEY);
+            localStorage.removeItem(VOTER_KEY);
+            // reset UI
+            voterNameInput.value = '';
+            voterIdInput.value = '';
+            renderCandidates();
+            updateVoterCard(null);
+            renderResults();
+            updateButtons();
+        });
+
+        // On load
+        (function init(){
+            renderCandidates();
+            renderResults();
+            const voter = getVoter();
+            if (voter) updateVoterCard(voter);
+            // disable ballot if voted
+            if (localStorage.getItem(VOTED_KEY)) {
+                // show message in status
+                statusEl.textContent = 'Already voted';
+            }
+            // Accessibility: allow keyboard navigation for candidate divs
+            candidatesList.querySelectorAll('.candidate').forEach((div, i) => {
+                div.setAttribute('tabindex', '0');
+                div.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        const input = div.querySelector('input[type="radio"]');
+                        input.checked = true;
+                        updateButtons();
+                    }
+                });
+            });
+
+            // update buttons if voter is already signed in
+            updateButtons();
+        })();
+
+        // Keep UI consistent if storage changed in another tab
+        window.addEventListener('storage', (e)=>{
+            if ([VOTES_KEY, VOTED_KEY, VOTER_KEY].includes(e.key)) {
+                renderResults();
+                const voter = getVoter();
+                updateVoterCard(voter);
+                updateButtons();
+            }
+        });
+
+    </script>
+</body>
+</html>
